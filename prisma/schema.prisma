@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String            @id @default(cuid())
+  username         String            @unique
+  password         String
+  avatar           String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  gamePlayers      GamePlayer[]
+  leaderboardEntry LeaderboardEntry?
+  profile          Profile?
+
+  @@map("users")
+}
+
+model Profile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  bio        String?
+  totalGames Int      @default(0)
+  totalWins  Int      @default(0)
+  bestScore  Int?
+  bestTime   Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Game {
+  id          String       @id @default(cuid())
+  mode        Mode
+  roomCode    String?      @unique
+  maxPlayers  Int          @default(2)
+  difficulty  Difficulty
+  cardsCount  Int
+  startedAt   DateTime     @default(now())
+  endedAt     DateTime?
+  createdAt   DateTime     @default(now())
+  cardsState  Json?
+  currentTurn String?
+  updatedAt   DateTime     @updatedAt
+  winnerId    String?
+  status      GameStatus   @default(WAITING)
+  gameMoves   GameMove[]
+  players     GamePlayer[]
+
+  @@index([status])
+  @@index([roomCode])
+  @@map("games")
+}
+
+model GamePlayer {
+  id           String     @id @default(cuid())
+  gameId       String
+  userId       String
+  playerNumber Int
+  matches      Int        @default(0)
+  score        Int        @default(0)
+  isWinner     Boolean    @default(false)
+  isReady      Boolean    @default(false)
+  joinedAt     DateTime   @default(now())
+  leftAt       DateTime?
+  moves        Int        @default(0)
+  gameMoves    GameMove[]
+  game         Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId])
+  @@index([gameId])
+  @@map("game_players")
+}
+
+model GameMove {
+  id         String     @id @default(cuid())
+  gameId     String
+  playerId   String
+  moveNumber Int
+  cardIndex1 Int
+  cardIndex2 Int?
+  isMatch    Boolean?   @default(false)
+  timestamp  DateTime   @default(now())
+  game       Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  player     GamePlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([gameId])
+  @@index([playerId])
+  @@map("game_moves")
+}
+
+model LeaderboardEntry {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  rank        Int?
+  totalScore  Int      @default(0)
+  gamesPlayed Int      @default(0)
+  gamesWon    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  bestScore   Int?
+  bestTime    Int?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalScore])
+  @@index([gamesWon])
+  @@map("leaderboard_entries")
+}
+
+enum Difficulty {
+  EASY
+  HARD
+}
+
+enum Mode {
+  SINGLE
+  LOCAL_MULTI
+  ONLINE_MULTI
+}
+
+enum GameStatus {
+  WAITING
+  STARTING
+  ACTIVE
+  PAUSED
+  FINISHED
+  ABANDONED
+}
