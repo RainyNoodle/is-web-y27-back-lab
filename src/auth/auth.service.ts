@@ -96,7 +96,7 @@ export class AuthService {
   getJwtCookieOptions() {
     return {
       httpOnly: true,
-      sameSite: 'lax' as const,
+      sameSite: 'none' as const,
       secure: true,
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
