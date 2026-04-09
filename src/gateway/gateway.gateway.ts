@@ -39,9 +39,11 @@ import type {
   cors: {
     origin: [
       'http://localhost:5173',
+      'https://rainynoodle.github.io',
       'https://rainynoodle.github.io/memoryCardGameMulti',
       'https://rainynoodle.github.io/memoryCardGameMulti/dist',
     ],
+    credentials: true,
   },
 })
 @Injectable()
